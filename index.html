@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Explainer (POC v5)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea; --bg:#fafafa; --rec:#c62828; --ok:#2e7d32; --warn-bg:#fff8e6; --warn-line:#f0d890; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 220px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; line-height: 1.5; }
+
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; touch-action: pan-y; }
+  .card.disabled { opacity:.7; }
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .card h2 { font-size:18px; margin:0; }
+  .badge { font-size:12px; color: var(--ok); white-space:nowrap; }
+  .card .meta { font-size:13px; color:var(--muted); margin:2px 0 12px; }
+  .card dl { margin:0; font-size:15px; line-height:1.5; }
+  .card dt { font-weight:600; margin-top:12px; }
+  .card dd { margin:2px 0 0 0; }
+  .card ol { margin:4px 0 0 20px; padding:0; }
+  .card .stop { color:#8a2b00; }
+
+  .dots { display:flex; justify-content:center; gap:8px; margin: 12px 0 4px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--line); border:0; padding:0; cursor:pointer; }
+  .dot.on { background: var(--ink); }
+  .dot.done { background: var(--ok); }
+  .counter { text-align:center; font-size:13px; color:var(--muted); }
+
+  .warn { color:#8a5a00; background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:12px; line-height:1.5; }
+  .hint { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 12px; }
+  .live { width:100%; min-height: 110px; font: inherit; font-size:16px; line-height:1.5; padding:12px; border:1px solid var(--line); border-radius:10px; background:#fff; margin-top:10px; resize: vertical; }
+
+  .tools { margin-top: 16px; }
+  .tools button { font: inherit; font-size:14px; padding:10px 14px; border-radius:10px; border:1px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; }
+  h3 { font-size:13px; font-weight:600; margin:24px 0 10px; color:var(--muted); text-transform: uppercase; letter-spacing:.05em; }
+  .entry { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px; }
+  .entry .meta { color:var(--muted); font-size:12px; margin-bottom:6px; }
+  .entry .text { font-size:14px; line-height:1.5; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .bar-inner { max-width: 640px; margin: 0 auto; }
+  .rec-btn { width:100%; font: inherit; font-size:18px; padding:16px; border-radius:12px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; }
+  .rec-btn.rec { background: var(--rec); border-color: var(--rec); }
+  .status { font-size:14px; color:var(--muted); min-height: 20px; margin-top: 8px; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Card explainer</h1>
+  <div class="sub">Swipe left or right, or tap a dot, to choose a card. Press <b>Start explaining</b> at the bottom and have him explain the card out loud. Then press <b>Save explanation</b>.</div>
+
+  <div class="card" id="card"></div>
+  <div class="dots" id="dots"></div>
+  <div class="counter" id="counter"></div>
+
+  <div class="warn" id="warn" hidden></div>
+  <div class="hint" id="hint"></div>
+  <textarea class="live" id="live" aria-label="What he says about the card" placeholder="His explanation appears here. On a phone, tap the microphone on the keyboard and talk."></textarea>
+
+  <div class="tools">
+    <button id="dlBtn">Download the file (all explanations)</button>
+  </div>
+
+  <h3>Saved explanations (this browser)</h3>
+  <div id="log"></div>
+</main>
+
+<div class="bar">
+  <div class="bar-inner">
+    <button class="rec-btn" id="recBtn">Start explaining</button>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<script>
+// ---------- Cards: edit or replace this list ----------
+const CARDS = [
+  {
+    id: "card-01",
+    title: "Double-Ball Dribble",
+    meta: "Ball handling · 2 minutes",
+    goal: "Keep both hands working at once.",
+    equipment: "Two balls.",
+    steps: [
+      "Bounce both balls at the same time, low, and in time.",
+      "Keep your eyes up, not on the balls.",
+      "After 30 seconds, alternate: left, then right."
+    ],
+    rightWay: "Both balls bounce at the same height, and you can keep going without looking.",
+    stopIf: "Your back or wrists hurt."
+  },
+  {
+    id: "card-02",
+    title: "Mikan Drill",
+    meta: "Finishing at the ring · 5 minutes",
+    goal: "Layups with both hands, close to the ring, with quick feet.",
+    equipment: "One ball and the backyard ring.",
+    steps: [
+      "Stand on the left side of the ring, close to the backboard.",
+      "Take a layup with your left hand, off the backboard, and catch your own rebound.",
+      "Step straight to the right side and take a layup with your right hand.",
+      "Keep going for 1 minute without stopping. Count the layups you make.",
+      "Target: 20 made layups in a row, or your best count, which you log."
+    ],
+    rightWay: "Each layup is soft off the backboard, you catch the rebound before moving, and your feet stay light.",
+    stopIf: "You feel dizzy, or your ankle or knee hurts."
+  },
+  {
+    id: "card-03",
+    title: "Icky Shuffle",
+    meta: "Footwork · 3 runs down and back",
+    goal: "Quick feet and fast changes of direction.",
+    equipment: "Ladder mat, or cones in a straight line.",
+    steps: [
+      "Stand sideways to the ladder, knees bent, weight low.",
+      "Move forward through each square: one foot in and out, then the other foot in and out.",
+      "Keep the steps quick and light. Do not walk through the squares.",
+      "Do 3 runs down the ladder and 3 runs back, resting 30 seconds between runs."
+    ],
+    rightWay: "Feet are light, knees stay bent, and he does not stop or trip in the squares.",
+    stopIf: "Knee, ankle, or heel pain. Stop and tell an adult."
+  },
+  {
+    id: "card-04",
+    title: "Plank",
+    meta: "Core strength · 3 × 30 seconds",
+    goal: "A strong core that holds the body still.",
+    equipment: "Mat or soft grass. No equipment needed.",
+    steps: [
+      "Place your elbows under your shoulders, forearms flat on the ground.",
+      "Make a straight line from head to heels.",
+      "Squeeze your belly and bottom. Hold for 30 seconds.",
+      "Rest 30 seconds. Repeat 3 times."
+    ],
+    rightWay: "Back is flat, hips level with the body, and breathing stays steady.",
+    stopIf: "Your lower back hurts or sags. Drop to your knees and reset."
+  },
+  {
+    id: "card-05",
+    title: "Dead Bug",
+    meta: "Core control · 3 rounds of 8 each side",
+    goal: "Core control while the arms and legs move.",
+    equipment: "Mat or soft grass.",
+    steps: [
+      "Lie on your back. Arms straight up, knees bent to 90 degrees over the hips.",
+      "Press your lower back gently into the ground.",
+      "Slowly stretch the right arm overhead and the left leg out. Return to the start.",
+      "Switch sides. That is 8 each side. Do 3 rounds."
+    ],
+    rightWay: "The lower back stays on the ground the whole time, and the movement is slow.",
+    stopIf: "Your lower back lifts off the ground, or you feel neck pain."
+  }
+];
+
+// ---------- Setup ----------
+const STORE_KEY = "cardExplainer.entries.v1";
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const $ = id => document.getElementById(id);
+const cardEl = $("card"), dotsEl = $("dots"), counterEl = $("counter"), recBtn = $("recBtn"),
+      dlBtn = $("dlBtn"), statusEl = $("status"), liveEl = $("live"), hintEl = $("hint"),
+      warnEl = $("warn"), logEl = $("log");
+
+let entries = loadEntries();
+let index = 0;
+let rec = null;
+let recording = false;
+let voiceOn = false;      // true when the page's own speech recognition is running
+let typedBase = "";      // text already in the box when voice started
+let startedAt = null;
+
+// ---------- Helpers ----------
+function loadEntries() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch (e) { return []; }
+}
+function persistLocal() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(entries)); } catch (e) {}
+}
+function showWarn(msg) { warnEl.textContent = msg; warnEl.hidden = false; }
+function clearWarn() { warnEl.hidden = true; }
+function setStatus(msg) { statusEl.textContent = msg; }
+function setHint(msg) { hintEl.textContent = msg; }
+function pad(n) { return String(n).padStart(2, "0"); }
+function fileStamp(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+}
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+function countFor(cardId) { return entries.filter(e => e.cardId === cardId).length; }
+
+// ---------- Rendering ----------
+function renderCard() {
+  const c = CARDS[index];
+  cardEl.innerHTML = "";
+  cardEl.classList.toggle("disabled", recording);
+
+  const top = el("div", undefined, "card-top");
+  top.append(el("h2", c.title));
+  const n = countFor(c.id);
+  if (n) top.append(el("div", "Explained ✓" + (n > 1 ? " ×" + n : ""), "badge"));
+  cardEl.append(top, el("div", c.meta, "meta"));
+
+  const dl = document.createElement("dl");
+  dl.append(el("dt", "Goal"), el("dd", c.goal));
+  dl.append(el("dt", "Equipment"), el("dd", c.equipment));
+  dl.append(el("dt", "How"));
+  const ol = document.createElement("ol");
+  c.steps.forEach(s => ol.append(el("li", s)));
+  dl.append(ol);
+  dl.append(el("dt", "Right way"), el("dd", c.rightWay));
+  dl.append(el("dt", "Stop if", "stop"), el("dd", c.stopIf, "stop"));
+  cardEl.append(dl);
+
+  dotsEl.innerHTML = "";
+  CARDS.forEach((card, i) => {
+    const d = el("button", undefined, "dot" + (i === index ? " on" : "") + (countFor(card.id) ? " done" : ""));
+    d.setAttribute("aria-label", "Go to " + card.title);
+    d.onclick = () => go(i);
+    dotsEl.append(d);
+  });
+  counterEl.textContent = `Card ${index + 1} of ${CARDS.length}`;
+  recBtn.textContent = recording ? "Save explanation" : "Start explaining";
+  recBtn.className = recording ? "rec-btn rec" : "rec-btn";
+}
+
+function renderLog() {
+  logEl.innerHTML = "";
+  if (!entries.length) { logEl.textContent = "Nothing saved yet."; return; }
+  entries.slice().reverse().forEach(e => {
+    const box = el("div", undefined, "entry");
+    box.append(
+      el("div", `${e.cardTitle} · ${new Date(e.startedAt).toLocaleString("en-AU")} · ${e.durationSec}s`, "meta"),
+      el("div", e.transcript, "text")
+    );
+    logEl.append(box);
+  });
+}
+
+function go(i) {
+  if (recording) return;
+  index = (i + CARDS.length) % CARDS.length;
+  liveEl.value = "";
+  clearWarn();
+  setStatus("");
+  setHint("");
+  renderCard();
+}
+
+// ---------- Recording ----------
+// Two ways to capture his words:
+// 1. The page listens through the microphone (desktop Chrome and Edge, when allowed).
+// 2. The keyboard's own microphone button types into the box (works on any phone).
+// If option 1 is blocked, the page falls back to option 2 without stopping him.
+
+function startVoice() {
+  if (!SpeechRec) return false;
+  const current = new SpeechRec();
+  rec = current;
+  current.lang = "en-AU";
+  current.continuous = true;
+  current.interimResults = true;
+  let finalText = "";
+
+  current.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript.trim() + " ";
+      else interim += r[0].transcript;
+    }
+    liveEl.value = (typedBase + " " + finalText + interim).trim();
+  };
+  current.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      voiceOn = false;
+      setHint("The page can't use the microphone, so use the keyboard instead: tap the microphone on the keyboard and talk into the box.");
+      liveEl.focus();
+    }
+  };
+  current.onend = () => {
+    if (voiceOn && current === rec) {
+      try { current.start(); } catch (e) {}
+    }
+  };
+  try {
+    current.start();
+    voiceOn = true;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function startRecording() {
+  clearWarn();
+  typedBase = liveEl.value.trim();
+  startedAt = new Date();
+  recording = true;
+
+  if (startVoice()) {
+    setHint("Listening. He explains the card out loud, then press Save explanation.");
+    setStatus("Recording: " + CARDS[index].title);
+  } else {
+    setHint("Tap the microphone on the keyboard and have him explain the card. Words appear in the box. Then press Save explanation.");
+    setStatus("Recording: " + CARDS[index].title);
+    liveEl.focus();
+  }
+  renderCard();
+}
+
+function stopVoice() {
+  voiceOn = false;
+  try { rec && rec.stop(); } catch (e) {}
+}
+
+async function saveExplanation() {
+  const ended = new Date();
+  const card = CARDS[index];
+  stopVoice();
+  recording = false;
+  renderCard();
+  setHint("");
+
+  // Let the browser deliver any last voice results
+  await new Promise(r => setTimeout(r, 600));
+  const transcript = liveEl.value.trim();
+
+  if (!transcript) {
+    showWarn("Nothing is in the box yet. Have him explain the card, then press Save explanation.");
+    setStatus("");
+    return;
+  }
+
+  const entry = {
+    id: String(Date.now()),
+    cardId: card.id,
+    cardTitle: card.title,
+    startedAt: startedAt.toISOString(),
+    endedAt: ended.toISOString(),
+    durationSec: Math.round((ended - startedAt) / 1000),
+    transcript
+  };
+
+  entries.push(entry);
+  persistLocal();
+  renderLog();
+  renderCard();
+  liveEl.value = "";
+
+  setStatus("Saved. " + entries.length + " explanation(s) stored in this page. Tap Download when you want the file.");
+}
+
+// ---------- Events ----------
+recBtn.onclick = async () => {
+  if (recording) { await saveExplanation(); return; }
+  startRecording();
+};
+
+// Swipe left or right on the card
+let touchX = null;
+cardEl.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+cardEl.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
+});
+
+dlBtn.onclick = () => {
+  if (!entries.length) { showWarn("There is nothing to download yet."); return; }
+  const text = entries.map(e => JSON.stringify(e)).join("\n") + "\n";
+  download(new Blob([text], { type: "application/json" }), "card-explanations.jsonl");
+};
+
+// ---------- Start ----------
+renderCard();
+renderLog();
+</script>
+</body>
+</html>
