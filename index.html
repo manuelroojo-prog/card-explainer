@@ -53,13 +53,18 @@
   .entry { border-top: 1px solid var(--line); padding: 10px 0; }
   .entry .meta { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
   .entry .text { font-size: 14px; line-height: 1.45; }
+  .actions { display: flex; gap: 8px; margin-top: 8px; }
+  .small { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--ink); background: #fff; color: var(--ink); border-radius: 8px; cursor: pointer; }
+  .small.primary { background: var(--ink); color: #fff; }
+  .small.danger { border-color: var(--rec); color: var(--rec); }
+  textarea.edit { width: 100%; min-height: 90px; font: inherit; font-size: 15px; line-height: 1.45; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
     <div class="dots" id="dots"></div>
-    <span style="font-size:11px;color:#6e6e73">v8</span>
+    <span style="font-size:11px;color:#6e6e73">v9</span>
     <button class="saved-btn" id="savedBtn">Saved (0)</button>
   </div>
 
@@ -249,10 +254,49 @@ function renderLog() {
   if (!entries.length) { logEl.append(el("div", "Nothing saved yet.", "meta")); return; }
   entries.slice().reverse().forEach(e => {
     const box = el("div", undefined, "entry");
-    box.append(
-      el("div", `${e.cardTitle} · ${new Date(e.startedAt).toLocaleString("en-AU")} · ${e.durationSec}s`, "meta"),
-      el("div", e.transcript, "text")
-    );
+    const meta = el("div", `${e.cardTitle} · ${new Date(e.startedAt).toLocaleString("en-AU")} · ${e.durationSec}s` + (e.editedAt ? " · edited" : ""), "meta");
+    const text = el("div", e.transcript, "text");
+    const actions = el("div", undefined, "actions");
+    const editBtn = el("button", "Edit", "small");
+    const delBtn = el("button", "Delete", "small");
+    actions.append(editBtn, delBtn);
+    box.append(meta, text, actions);
+
+    editBtn.onclick = () => {
+      const ta = el("textarea", undefined, "edit");
+      ta.value = e.transcript;
+      const save = el("button", "Save", "small primary");
+      const cancel = el("button", "Cancel", "small");
+      const row = el("div", undefined, "actions");
+      row.append(save, cancel);
+      text.replaceWith(ta);
+      actions.replaceWith(row);
+      ta.focus();
+      cancel.onclick = () => renderLog();
+      save.onclick = () => {
+        const v = ta.value.trim();
+        if (!v) return;
+        e.transcript = v;
+        e.editedAt = new Date().toISOString();
+        persistLocal();
+        renderLog();
+      };
+    };
+
+    // Two taps to delete, so nothing is removed by accident
+    let armed = false;
+    delBtn.onclick = () => {
+      if (!armed) {
+        armed = true;
+        delBtn.textContent = "Tap again to delete";
+        delBtn.classList.add("danger");
+        return;
+      }
+      entries = entries.filter(x => x.id !== e.id);
+      persistLocal();
+      renderLog();
+      renderCard();
+    };
     logEl.append(box);
   });
 }
