@@ -2,78 +2,83 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card Explainer (POC v5)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Explainer</title>
 <style>
   :root { --ink:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea; --bg:#fafafa; --rec:#c62828; --ok:#2e7d32; --warn-bg:#fff8e6; --warn-line:#f0d890; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 220px; }
-  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; line-height: 1.5; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
 
-  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; touch-action: pan-y; }
-  .card.disabled { opacity:.7; }
-  .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-  .card h2 { font-size:18px; margin:0; }
-  .badge { font-size:12px; color: var(--ok); white-space:nowrap; }
-  .card .meta { font-size:13px; color:var(--muted); margin:2px 0 12px; }
-  .card dl { margin:0; font-size:15px; line-height:1.5; }
-  .card dt { font-weight:600; margin-top:12px; }
-  .card dd { margin:2px 0 0 0; }
-  .card ol { margin:4px 0 0 20px; padding:0; }
-  .card .stop { color:#8a2b00; }
+  .app { height: 100%; height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
 
-  .dots { display:flex; justify-content:center; gap:8px; margin: 12px 0 4px; }
-  .dot { width:10px; height:10px; border-radius:50%; background:var(--line); border:0; padding:0; cursor:pointer; }
+  /* Top row: position and saved list */
+  .topbar { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 4px 4px 8px; }
+  .dots { display: flex; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); border: 0; padding: 0; cursor: pointer; }
   .dot.on { background: var(--ink); }
   .dot.done { background: var(--ok); }
-  .counter { text-align:center; font-size:13px; color:var(--muted); }
+  .saved-btn { font: inherit; font-size: 13px; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; color: var(--ink); cursor: pointer; }
 
-  .warn { color:#8a5a00; background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:12px; line-height:1.5; }
-  .hint { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 12px; }
-  .live { width:100%; min-height: 110px; font: inherit; font-size:16px; line-height:1.5; padding:12px; border:1px solid var(--line); border-radius:10px; background:#fff; margin-top:10px; resize: vertical; }
+  /* Card fills the space and scrolls inside itself */
+  .card { flex: 1; min-height: 0; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .card.disabled { opacity: .75; }
+  .card h2 { font-size: 18px; margin: 0; }
+  .card .meta { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
+  .badge { display: inline-block; font-size: 12px; color: var(--ok); margin-bottom: 4px; }
+  .card dl { margin: 0; font-size: 15px; line-height: 1.5; }
+  .card dt { font-weight: 600; margin-top: 10px; }
+  .card dd { margin: 2px 0 0 0; }
+  .card ol { margin: 4px 0 0 20px; padding: 0; }
+  .card .stop { color: #8a2b00; }
 
-  .tools { margin-top: 16px; }
-  .tools button { font: inherit; font-size:14px; padding:10px 14px; border-radius:10px; border:1px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; }
-  h3 { font-size:13px; font-weight:600; margin:24px 0 10px; color:var(--muted); text-transform: uppercase; letter-spacing:.05em; }
-  .entry { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px; }
-  .entry .meta { color:var(--muted); font-size:12px; margin-bottom:6px; }
-  .entry .text { font-size:14px; line-height:1.5; }
-
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .bar-inner { max-width: 640px; margin: 0 auto; }
-  .rec-btn { width:100%; font: inherit; font-size:18px; padding:16px; border-radius:12px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; }
+  /* Bottom: spoken text and record button, always visible */
+  .bottom { margin-top: 10px; }
+  .warn { color: #8a5a00; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 1.4; margin-bottom: 8px; }
+  .live { width: 100%; height: 88px; font: inherit; font-size: 15px; line-height: 1.4; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; resize: none; }
+  .live::placeholder { color: var(--muted); }
+  .rec-btn { width: 100%; margin-top: 8px; font: inherit; font-size: 18px; padding: 14px; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
   .rec-btn.rec { background: var(--rec); border-color: var(--rec); }
-  .status { font-size:14px; color:var(--muted); min-height: 20px; margin-top: 8px; text-align:center; }
+  .status { font-size: 13px; color: var(--muted); text-align: center; min-height: 18px; margin-top: 4px; }
+
+  /* Saved panel, opened on request */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.25); display: none; }
+  .sheet-bg.open { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75dvh; background: #fff; border-radius: 16px 16px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: none; flex-direction: column; }
+  .sheet.open { display: flex; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sheet-head h3 { font-size: 16px; margin: 0; }
+  .sheet button.plain { font: inherit; font-size: 14px; background: none; border: 1px solid var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer; color: var(--ink); }
+  #log { overflow-y: auto; }
+  .entry { border-top: 1px solid var(--line); padding: 10px 0; }
+  .entry .meta { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  .entry .text { font-size: 14px; line-height: 1.45; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Card explainer</h1>
-  <div class="sub">Swipe left or right, or tap a dot, to choose a card. Press <b>Start explaining</b> at the bottom and have him explain the card out loud. Then press <b>Save explanation</b>.</div>
-
-  <div class="card" id="card"></div>
-  <div class="dots" id="dots"></div>
-  <div class="counter" id="counter"></div>
-
-  <div class="warn" id="warn" hidden></div>
-  <div class="hint" id="hint"></div>
-  <textarea class="live" id="live" aria-label="What he says about the card" placeholder="His explanation appears here. On a phone, tap the microphone on the keyboard and talk."></textarea>
-
-  <div class="tools">
-    <button id="dlBtn">Download the file (all explanations)</button>
+<div class="app">
+  <div class="topbar">
+    <div class="dots" id="dots"></div>
+    <button class="saved-btn" id="savedBtn">Saved (0)</button>
   </div>
 
-  <h3>Saved explanations (this browser)</h3>
-  <div id="log"></div>
-</main>
+  <div class="card" id="card"></div>
 
-<div class="bar">
-  <div class="bar-inner">
+  <div class="bottom">
+    <div class="warn" id="warn" hidden></div>
+    <textarea class="live" id="live" aria-label="What he says about the card" placeholder="His words appear here while he explains. On a phone, use the keyboard's microphone."></textarea>
     <button class="rec-btn" id="recBtn">Start explaining</button>
     <div class="status" id="status"></div>
   </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-head">
+    <h3>Saved explanations</h3>
+    <button class="plain" id="dlBtn">Download file</button>
+  </div>
+  <div id="log"></div>
 </div>
 
 <script>
@@ -161,16 +166,16 @@ const STORE_KEY = "cardExplainer.entries.v1";
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const $ = id => document.getElementById(id);
-const cardEl = $("card"), dotsEl = $("dots"), counterEl = $("counter"), recBtn = $("recBtn"),
-      dlBtn = $("dlBtn"), statusEl = $("status"), liveEl = $("live"), hintEl = $("hint"),
-      warnEl = $("warn"), logEl = $("log");
+const cardEl = $("card"), dotsEl = $("dots"), recBtn = $("recBtn"), savedBtn = $("savedBtn"),
+      dlBtn = $("dlBtn"), statusEl = $("status"), liveEl = $("live"), warnEl = $("warn"),
+      logEl = $("log"), sheet = $("sheet"), sheetBg = $("sheetBg");
 
 let entries = loadEntries();
 let index = 0;
 let rec = null;
 let recording = false;
-let voiceOn = false;      // true when the page's own speech recognition is running
-let typedBase = "";      // text already in the box when voice started
+let voiceOn = false;
+let typedBase = "";
 let startedAt = null;
 
 // ---------- Helpers ----------
@@ -183,9 +188,15 @@ function persistLocal() {
 function showWarn(msg) { warnEl.textContent = msg; warnEl.hidden = false; }
 function clearWarn() { warnEl.hidden = true; }
 function setStatus(msg) { statusEl.textContent = msg; }
-function setHint(msg) { hintEl.textContent = msg; }
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+function countFor(cardId) { return entries.filter(e => e.cardId === cardId).length; }
 function pad(n) { return String(n).padStart(2, "0"); }
-function fileStamp(d) {
+function stamp(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
 }
 function download(blob, name) {
@@ -197,25 +208,17 @@ function download(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function el(tag, text, cls) {
-  const n = document.createElement(tag);
-  if (text !== undefined) n.textContent = text;
-  if (cls) n.className = cls;
-  return n;
-}
-function countFor(cardId) { return entries.filter(e => e.cardId === cardId).length; }
 
 // ---------- Rendering ----------
 function renderCard() {
   const c = CARDS[index];
   cardEl.innerHTML = "";
+  cardEl.scrollTop = 0;
   cardEl.classList.toggle("disabled", recording);
 
-  const top = el("div", undefined, "card-top");
-  top.append(el("h2", c.title));
   const n = countFor(c.id);
-  if (n) top.append(el("div", "Explained ✓" + (n > 1 ? " ×" + n : ""), "badge"));
-  cardEl.append(top, el("div", c.meta, "meta"));
+  if (n) cardEl.append(el("div", "Explained ✓" + (n > 1 ? " ×" + n : ""), "badge"));
+  cardEl.append(el("h2", c.title), el("div", c.meta, "meta"));
 
   const dl = document.createElement("dl");
   dl.append(el("dt", "Goal"), el("dd", c.goal));
@@ -235,14 +238,14 @@ function renderCard() {
     d.onclick = () => go(i);
     dotsEl.append(d);
   });
-  counterEl.textContent = `Card ${index + 1} of ${CARDS.length}`;
+  savedBtn.textContent = "Saved (" + entries.length + ")";
   recBtn.textContent = recording ? "Save explanation" : "Start explaining";
   recBtn.className = recording ? "rec-btn rec" : "rec-btn";
 }
 
 function renderLog() {
   logEl.innerHTML = "";
-  if (!entries.length) { logEl.textContent = "Nothing saved yet."; return; }
+  if (!entries.length) { logEl.append(el("div", "Nothing saved yet.", "meta")); return; }
   entries.slice().reverse().forEach(e => {
     const box = el("div", undefined, "entry");
     box.append(
@@ -259,16 +262,15 @@ function go(i) {
   liveEl.value = "";
   clearWarn();
   setStatus("");
-  setHint("");
   renderCard();
 }
 
-// ---------- Recording ----------
-// Two ways to capture his words:
-// 1. The page listens through the microphone (desktop Chrome and Edge, when allowed).
-// 2. The keyboard's own microphone button types into the box (works on any phone).
-// If option 1 is blocked, the page falls back to option 2 without stopping him.
+function openSheet() { renderLog(); sheet.classList.add("open"); sheetBg.classList.add("open"); }
+function closeSheet() { sheet.classList.remove("open"); sheetBg.classList.remove("open"); }
 
+// ---------- Recording ----------
+// The page listens through the microphone when the browser allows it.
+// Otherwise the keyboard's microphone button can type into the box.
 function startVoice() {
   if (!SpeechRec) return false;
   const current = new SpeechRec();
@@ -286,11 +288,12 @@ function startVoice() {
       else interim += r[0].transcript;
     }
     liveEl.value = (typedBase + " " + finalText + interim).trim();
+    liveEl.scrollTop = liveEl.scrollHeight;
   };
   current.onerror = e => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       voiceOn = false;
-      setHint("The page can't use the microphone, so use the keyboard instead: tap the microphone on the keyboard and talk into the box.");
+      setStatus("The page can't use the mic. Tap the keyboard's microphone and talk into the box.");
       liveEl.focus();
     }
   };
@@ -313,13 +316,10 @@ function startRecording() {
   typedBase = liveEl.value.trim();
   startedAt = new Date();
   recording = true;
-
   if (startVoice()) {
-    setHint("Listening. He explains the card out loud, then press Save explanation.");
-    setStatus("Recording: " + CARDS[index].title);
+    setStatus("Listening: " + CARDS[index].title);
   } else {
-    setHint("Tap the microphone on the keyboard and have him explain the card. Words appear in the box. Then press Save explanation.");
-    setStatus("Recording: " + CARDS[index].title);
+    setStatus("Tap the keyboard's microphone and have him explain the card.");
     liveEl.focus();
   }
   renderCard();
@@ -336,7 +336,6 @@ async function saveExplanation() {
   stopVoice();
   recording = false;
   renderCard();
-  setHint("");
 
   // Let the browser deliver any last voice results
   await new Promise(r => setTimeout(r, 600));
@@ -348,7 +347,7 @@ async function saveExplanation() {
     return;
   }
 
-  const entry = {
+  entries.push({
     id: String(Date.now()),
     cardId: card.id,
     cardTitle: card.title,
@@ -356,21 +355,26 @@ async function saveExplanation() {
     endedAt: ended.toISOString(),
     durationSec: Math.round((ended - startedAt) / 1000),
     transcript
-  };
-
-  entries.push(entry);
+  });
   persistLocal();
-  renderLog();
-  renderCard();
   liveEl.value = "";
-
-  setStatus("Saved. " + entries.length + " explanation(s) stored in this page. Tap Download when you want the file.");
+  renderCard();
+  setStatus("Saved. Swipe to the next card when ready.");
 }
 
 // ---------- Events ----------
 recBtn.onclick = async () => {
   if (recording) { await saveExplanation(); return; }
   startRecording();
+};
+
+savedBtn.onclick = openSheet;
+sheetBg.onclick = closeSheet;
+
+dlBtn.onclick = () => {
+  if (!entries.length) { showWarn("There is nothing to download yet."); return; }
+  const text = entries.map(e => JSON.stringify(e)).join("\n") + "\n";
+  download(new Blob([text], { type: "application/json" }), "card-explanations.jsonl");
 };
 
 // Swipe left or right on the card
@@ -380,18 +384,12 @@ cardEl.addEventListener("touchend", e => {
   if (touchX === null) return;
   const dx = e.changedTouches[0].clientX - touchX;
   touchX = null;
-  if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > 60) go(index + (dx < 0 ? 1 : -1));
 });
 
-dlBtn.onclick = () => {
-  if (!entries.length) { showWarn("There is nothing to download yet."); return; }
-  const text = entries.map(e => JSON.stringify(e)).join("\n") + "\n";
-  download(new Blob([text], { type: "application/json" }), "card-explanations.jsonl");
-};
-
 // ---------- Start ----------
+if (!SpeechRec) setStatus("Voice listening isn't available here. Type or use the keyboard's microphone.");
 renderCard();
-renderLog();
 </script>
 </body>
 </html>
